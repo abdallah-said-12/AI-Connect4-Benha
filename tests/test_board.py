@@ -4,28 +4,45 @@ from game.board import Board
 from game.constants import ROWS, COLS, EMPTY, HUMAN, AI
 
 
-def test_board_all():
+def test_board_initialization():
     board = Board()
 
     assert len(board.grid) == ROWS
     assert len(board.grid[0]) == COLS
     assert all(cell == EMPTY for row in board.grid for cell in row)
 
+
+def test_valid_moves():
+    board = Board()
+
     assert board.is_valid_move(3)
     assert not board.is_valid_move(-1)
     assert not board.is_valid_move(7)
     assert not board.is_valid_move("3")
-
     assert board.get_valid_moves() == list(range(COLS))
+
+
+def test_get_next_open_row():
+    board = Board()
 
     assert board.get_next_open_row(3) == ROWS - 1
     assert board.get_next_open_row(-1) is None
     assert board.get_next_open_row(7) is None
 
+
+def test_drop_piece():
+    board = Board()
+
     row = board.drop_piece(3, HUMAN)
+
     assert row == ROWS - 1
     assert board.grid[row][3] == HUMAN
     assert board.get_next_open_row(3) == ROWS - 2
+
+
+def test_copy():
+    board = Board()
+    board.drop_piece(3, HUMAN)
 
     copied_board = board.copy()
     copied_board.drop_piece(3, AI)
@@ -33,48 +50,114 @@ def test_board_all():
     assert board.grid[ROWS - 2][3] == EMPTY
     assert copied_board.grid[ROWS - 2][3] == AI
 
+
+def test_invalid_move():
+    board = Board()
+
     with pytest.raises(ValueError):
         board.drop_piece(7, HUMAN)
 
     with pytest.raises(ValueError):
         board.drop_piece(2, 5)
 
-    horizontal_board = Board()
+
+def test_full_column():
+    board = Board()
+
+    for _ in range(ROWS):
+        board.drop_piece(3, HUMAN)
+
+    assert not board.is_valid_move(3)
+
+    with pytest.raises(ValueError):
+        board.drop_piece(3, AI)
+
+
+def test_horizontal_win():
+    board = Board()
+
     for col in range(4):
-        horizontal_board.drop_piece(col, HUMAN)
-    assert horizontal_board.check_win(HUMAN)
+        board.drop_piece(col, HUMAN)
 
-    vertical_board = Board()
+    assert board.check_win(HUMAN)
+
+
+def test_vertical_win():
+    board = Board()
+
     for _ in range(4):
-        vertical_board.drop_piece(0, AI)
-    assert vertical_board.check_win(AI)
+        board.drop_piece(0, AI)
 
-    diagonal_board = Board()
-    diagonal_board.grid[5][0] = HUMAN
-    diagonal_board.grid[4][1] = HUMAN
-    diagonal_board.grid[3][2] = HUMAN
-    diagonal_board.grid[2][3] = HUMAN
-    assert diagonal_board.check_win(HUMAN)
+    assert board.check_win(AI)
 
-    opposite_diagonal_board = Board()
-    opposite_diagonal_board.grid[2][0] = AI
-    opposite_diagonal_board.grid[3][1] = AI
-    opposite_diagonal_board.grid[4][2] = AI
-    opposite_diagonal_board.grid[5][3] = AI
-    assert opposite_diagonal_board.check_win(AI)
+
+def test_diagonal_win():
+    board = Board()
+
+    board.grid[5][0] = HUMAN
+    board.grid[4][1] = HUMAN
+    board.grid[3][2] = HUMAN
+    board.grid[2][3] = HUMAN
+
+    assert board.check_win(HUMAN)
+
+
+def test_opposite_diagonal_win():
+    board = Board()
+
+    board.grid[2][0] = AI
+    board.grid[3][1] = AI
+    board.grid[4][2] = AI
+    board.grid[5][3] = AI
+
+    assert board.check_win(AI)
+
+
+def test_no_win():
+    board = Board()
 
     assert not board.check_win(HUMAN)
-    assert not board.is_full()
-    assert not board.is_terminal()
+    assert not board.check_win(AI)
 
-    winning_board = Board()
+
+def test_is_full():
+    board = Board()
+
+    board.grid = [
+        [HUMAN for _ in range(COLS)]
+        for _ in range(ROWS)
+    ]
+
+    assert board.is_full()
+
+
+def test_draw():
+    board = Board()
+
+    pattern = [HUMAN, HUMAN, AI, AI, HUMAN, HUMAN, AI]
+
+    board.grid = [
+        pattern[:] if row % 2 == 0
+        else [AI if cell == HUMAN else HUMAN for cell in pattern]
+        for row in range(ROWS)
+    ]
+
+    assert board.is_full()
+    assert not board.check_win(HUMAN)
+    assert not board.check_win(AI)
+    assert board.is_terminal()
+
+
+def test_is_terminal():
+    board = Board()
+
     for col in range(4):
-        winning_board.drop_piece(col, HUMAN)
-    assert winning_board.is_terminal()
+        board.drop_piece(col, HUMAN)
 
-    full_board = Board()
-    full_board.grid = [[HUMAN for _ in range(COLS)] for _ in range(ROWS)]
-    assert full_board.is_full()
-    assert full_board.is_terminal()
+    assert board.is_terminal()
+
+
+def test_board_string():
+    board = Board()
 
     assert isinstance(str(board), str)
