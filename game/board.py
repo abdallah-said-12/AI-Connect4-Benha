@@ -125,4 +125,3 @@ class Board:
             " ".join(str(cell) for cell in row)
             for row in self.grid
         )
-    

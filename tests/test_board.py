@@ -67,6 +67,7 @@ def test_full_column():
     for _ in range(ROWS):
         board.drop_piece(3, HUMAN)
 
+    assert board.get_next_open_row(3) is None
     assert not board.is_valid_move(3)
 
     with pytest.raises(ValueError):
